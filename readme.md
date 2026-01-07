@@ -1,39 +1,53 @@
-# Using HTMX v2 with FastAPI
+# FastAPI + HTMX Todo App
 
-> A simple todo web app built using HTMX v2 with FastAPI.
+> Simple, server-rendered todo app using FastAPI, HTMX v2, and Jinja2.
 
-This is the companion source code to this tutorial on TestDriven.io: <https://testdriven.io/blog/fastapi-htmx/>
+## Overview
+- Server-side rendering with partial updates via HTMX.
+- Inline editing, toggle complete, and delete actions.
+- Client-side filtering (all/active/completed) with Alpine.js.
+- In-memory storage (resets on server restart).
 
-I briefly wrote about it on my personal blog: <https://paul.af/testdriven-fastapi-htmx>
+## Tech Stack
+- FastAPI (`main.py`) with Jinja2 templates.
+- HTMX v2 for partial HTML swaps.
+- Alpine.js for small interactivity like filtering and toasts.
+- Simple.css + local styles in `static/style.css`.
 
-A hosted instance is available on Render: <https://fastapi-htmx-todo.onrender.com>
+## Project Structure
+- App entry: [main.py](main.py)
+- Static assets: [static/](static/) (e.g., [static/style.css](static/style.css))
+- Templates: [templates/index.html](templates/index.html), [templates/todos.html](templates/todos.html)
 
-After cloning:
-
-```sh
-python3 -m venv venv
-source venv/bin/activate
+## Setup (Windows)
+```powershell
+python -m venv venv
+venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-To run the app locally:
-
-```sh
+## Run (Development)
+```powershell
 fastapi dev main.py
 ```
 
-If you want to deploy this:
-
-```sh
+## Run (Production-style)
+```powershell
 fastapi run main.py
 ```
 
-If you're using Render, you can specify the port to bind to:
+## Routes
+- GET `/` → render index page.
+- GET `/todos` → returns `templates/todos.html` when `HX-Request` header is present; otherwise JSON list.
+- POST `/todos` → create a todo; returns updated `todos.html`.
+- PUT `/todos/{todo_id}` → update todo text; returns updated `todos.html`.
+- POST `/todos/{todo_id}/toggle` → toggle completion; returns updated `todos.html`.
+- POST `/todos/{todo_id}/delete` → delete a todo; returns updated `todos.html`.
 
-```sh
-fastapi run main.py --port $PORT
-```
+## Notes
+- Data is kept in-memory (`todos` list) and will reset on restart.
+- HTMX targets the `#todos` list for partial swaps.
+- Filtering is applied client-side after swaps using Alpine.js.
 
 ## License
-
-[MIT](https://pinjasaur.mit-license.org/@2024).
+MIT — see https://opensource.org/license/mit/
