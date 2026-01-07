@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FastAPI + HTMX</title>
+  <link rel="stylesheet" href="https://cdn.simplecss.org/simple.min.css">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://unpkg.com/htmx.org@2.0.0"
+    integrity="sha384-wS5l5IKJBvK6sPTKa2WZ1js3d947pvWXbPJ1OmWfEuxLgeHcEbjUUA5i9V5ZkpCw"
+    crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body x-data="{ filter: 'all', toast: '', showToast: false }">
+  <!-- Toast Notification -->
+  <div x-show="showToast"
+       x-transition
+       x-init="$watch('showToast', value => { if(value) setTimeout(() => showToast = false, 3000) })"
+       style="position: fixed; top: 20px; right: 20px; background: #28a745; color: white; padding: 1rem 2rem; border-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,0.2); z-index: 1000;"
+       x-text="toast">
+  </div>
+
+  <header>
+    <h1>FastAPI + HTMX</h1>
+    <p>Let&rsquo;s create some todos.</p>
+  </header>
+  <main>
+    <section x-data="{ todoText: '', charLimit: 100 }">
+      <form hx-post="/todos" hx-target="#todos" hx-swap="innerHTML" hx-on::after-request="this.reset(); todoText = '';">
+        <input type="text"
+               name="todo"
+               placeholder="I'd like to..."
+               x-model="todoText"
+               :maxlength="charLimit">
+        <span x-show="todoText.length > 0"
+              :style="todoText.length >= charLimit ? 'color: red;' : 'color: gray;'"
+              style="font-size: 0.875rem; margin-left: 0.5rem;">
+          <span x-text="todoText.length"></span>/<span x-text="charLimit"></span>
+        </span>
+        <button :disabled="todoText.trim() === ''">Create</button>
+      </form>
+    </section>
+    <section x-data="{
+      applyFilter() {
+        const todos = document.getElementById('todos');
+        todos.querySelectorAll('li').forEach(li => {
+          const checkbox = li.querySelector('input[type=checkbox]');
+          if (!checkbox) {
+            li.style.display = 'flex';
+            return;
+          }
+          const isCompleted = checkbox.checked;
+          if (filter === 'active' && isCompleted) li.style.display = 'none';
+          else if (filter === 'completed' && !isCompleted) li.style.display = 'none';
+          else li.style.display = 'flex';
+        });
+      }
+    }" x-init="$watch('filter', () => applyFilter())">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h2>Todos</h2>
+        <div style="display: flex; gap: 0.5rem;">
+          <button @click="filter = 'all'"
+                  :style="filter === 'all' ? 'background: #0066cc; color: white;' : ''"
+                  style="padding: 0.5rem 1rem; cursor: pointer;">All</button>
+          <button @click="filter = 'active'"
+                  :style="filter === 'active' ? 'background: #0066cc; color: white;' : ''"
+                  style="padding: 0.5rem 1rem; cursor: pointer;">Active</button>
+          <button @click="filter = 'completed'"
+                  :style="filter === 'completed' ? 'background: #0066cc; color: white;' : ''"
+                  style="padding: 0.5rem 1rem; cursor: pointer;">Completed</button>
+        </div>
+      </div>
+      <ul id="todos"
+          hx-get="/todos"
+          hx-swap="innerHTML"
+          hx-trigger="load"
+          @htmx:after-swap="applyFilter()"></ul>
+    </section>
+  </main>
+</body>
+</html>
